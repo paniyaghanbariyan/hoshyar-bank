@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2357a6"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/hoshyar-icon.svg" type="image/svg+xml">
+<title>هوش‌یار سمپاد</title>
+<style>
+:root{--blue:#2357a6;--ink:#17243a;--muted:#68758a;--bg:#f4f7fc;--line:#e4eaf3;--green:#16845b;--red:#c34242;--gold:#a56b08}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,"Vazirmatn",sans-serif;line-height:1.8}
+header{background:linear-gradient(120deg,#173e80,#3275c8);color:#fff;padding:22px max(18px,calc((100% - 1100px)/2));}
+header h1{margin:0;font-size:25px}header p{margin:4px 0 0;color:#e3edff}
+main{max-width:1100px;margin:22px auto;padding:0 16px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+button,.btn{border:0;border-radius:12px;padding:10px 16px;background:var(--blue);color:white;font:inherit;cursor:pointer}
+button.secondary{background:#e8eef8;color:#23436f}button:disabled{opacity:.5;cursor:not-allowed}
+.tab.active{background:#173e80;color:#fff}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 5px 18px #1e3d6b0a}
+.card h2,.card h3{margin:0 0 10px}.muted{color:var(--muted);font-size:13px}.metric{font-size:28px;font-weight:bold;color:var(--blue)}
+.progress{height:9px;background:#edf1f7;border-radius:20px;overflow:hidden}.progress span{display:block;height:100%;background:#3a9a77}
+select,input{font:inherit;border:1px solid #d5deeb;border-radius:10px;padding:9px;background:#fff;max-width:100%}
+label{display:block;margin:8px 0}.question{font-size:19px;font-weight:bold;margin:10px 0 16px}.option{display:block;width:100%;text-align:right;background:#f7f9fd;color:var(--ink);border:1px solid var(--line);margin:9px 0;padding:12px 14px}
+.option.selected{border:2px solid var(--blue);background:#edf4ff}.option.correct{border:2px solid var(--green);background:#eaf8f1}.option.wrong{border:2px solid var(--red);background:#fff0f0}
+.feedback{padding:12px;border-radius:12px;background:#f1f5fb;margin-top:12px}.hidden{display:none!important}.pill{display:inline-block;background:#edf3ff;color:#24539b;padding:2px 9px;border-radius:20px;font-size:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.small{font-size:12px}.notice{background:#fff8e8;border:1px solid #f1dfb6;padding:12px;border-radius:12px}
+table{width:100%;border-collapse:collapse}td,th{text-align:right;border-bottom:1px solid var(--line);padding:9px}
+footer{max-width:1100px;margin:20px auto;padding:0 16px 30px;color:var(--muted);font-size:12px}
+@media(max-width:600px){header h1{font-size:21px}.card{padding:14px}.question{font-size:17px}}
+</style></head>
+<body>
+<header><h1>🧠 هوش‌یار سمپاد</h1><p>مربی هوشمند آمادگی آزمون ورودی پایه هفتم</p></header>
+<main>
+<nav class="tabs">
+<button class="tab active" data-tab="home">داشبورد</button><button class="tab secondary" data-tab="practice">تمرین هوشمند</button>
+<button class="tab secondary" data-tab="exam">آزمون</button><button class="tab secondary" data-tab="report">گزارش پیشرفت</button><button class="tab secondary" data-tab="updates">به‌روزرسانی</button>
+<button class="tab secondary" data-tab="solve">حل تست من</button></nav>
+<section id="home">
+<div class="grid">
+<div class="card"><div class="muted">تعداد پاسخ‌ها</div><div class="metric" id="total">۰</div></div>
+<div class="card"><div class="muted">تعداد سؤالات بانک</div><div class="metric" id="bankTotal">۰</div></div>
+<div class="card"><div class="muted">درصد پاسخ صحیح</div><div class="metric" id="accuracy">—</div></div>
+<div class="card"><div class="muted">مباحث نیازمند تمرین</div><div class="metric" id="weak">۰</div></div>
+<div class="card"><div class="muted">آخرین به‌روزرسانی بانک</div><div id="lastUpdate">بانک اولیه</div></div>
+</div>
+<div class="card" style="margin-top:14px"><h2>وضعیت مباحث</h2><div id="overview"></div></div>
+<div class="notice" style="margin-top:14px">پیشنهاد مربی: هر روز ۲۰ تا ۳۰ دقیقه تمرین منظم انجام شود. ابتدا روی مبحث‌هایی تمرکز کنید که هم دقت پایین‌تری دارند و هم هنوز تعداد پاسخ کافی برای ارزیابی آن‌ها ثبت نشده است.</div>
+</section>
+<section id="practice" class="hidden">
+<div class="card"><h2>تمرین هوشمند</h2><p class="muted">سیستم با توجه به عملکرد قبلی، از مباحث ضعیف‌تر سؤال بیشتری انتخاب می‌کند.</p>
+<label>تعداد سؤال <select id="practiceCount"></select></label><p class="muted">حداکثر قابل انتخاب برابر با تعداد سؤالات موجود در بانک است: <b id="bankCount">—</b></p>
+<button id="startPractice">شروع تمرین تطبیقی</button></div>
+</section>
+<section id="exam" class="hidden">
+<div class="card"><h2>آزمون جامع</h2><p class="muted">ترکیبی از حوزه‌های مختلف؛ برای شبیه‌سازی تمرین آزمونی. زمان پیشنهادی در این نسخه آزمایشی قابل تنظیم است.</p>
+<label>تعداد سؤال <select id="examCount"></select></label><p class="muted">حداکثر تعداد آزمون برابر با کل سؤالات بانک است.</p>
+<label>زمان (دقیقه) <select id="examTime"><option>15</option><option selected>30</option><option>45</option><option>60</option></select></label>
+<button id="startExam">شروع آزمون</button></div>
+</section>
+<section id="quiz" class="hidden"><div class="card">
+<div class="row"><span class="pill" id="qCategory"></span><span class="muted" id="qProgress"></span><span class="muted" id="timer"></span></div>
+<div class="question" id="qText"></div><div id="options"></div><div id="feedback" class="feedback hidden"></div>
+<div class="row" style="margin-top:15px"><button class="secondary" id="hintBtn">راهنمایی</button><button id="nextBtn" disabled>سؤال بعدی</button></div><div id="hint" class="muted hidden"></div>
+</div></section>
+<section id="result" class="hidden"><div class="card"><h2>نتیجه این نوبت</h2><div class="metric" id="sessionScore"></div><p id="sessionSummary"></p><div id="sessionBreakdown"></div><button id="backHome">بازگشت به داشبورد</button></div></section>
+<section id="report" class="hidden"><div class="card"><h2>گزارش تحلیلی</h2><p class="muted">درصدها با توجه به پاسخ‌های ثبت‌شده محاسبه می‌شوند؛ برای نتیجه قابل اتکا بهتر است از هر مبحث دست‌کم ۱۰ سؤال پاسخ داده شود.</p><div id="reportContent"></div><button class="secondary" id="exportData">خروجی گرفتن از سوابق</button> <button class="secondary" id="resetData">پاک کردن سوابق این دستگاه</button></div></section>
+<section id="updates" class="hidden"><div class="card"><h2>مدیریت بانک سؤال</h2><p>هنگام اتصال به اینترنت، برنامه می‌تواند یک فایل JSON استاندارد را از نشانی به‌روزرسانی دریافت کند. نشانی پیش‌فرض بانک سؤال رسمی پروژه تنظیم شده است؛ در صورت نیاز می‌توانی آن را تغییر بدهی.</p>
+<label>نشانی فایل بانک سؤال (JSON)<input id="feedUrl" type="url" style="width:100%" placeholder="https://example.org/questions.json"></label>
+<button id="saveFeed">ذخیره نشانی</button> <button class="secondary" id="sync">بررسی و دریافت به‌روزرسانی</button>
+<p id="syncStatus" class="muted">بانک اولیه در خود برنامه موجود است.</p>
+<div class="notice">قالب فایل باید آرایه‌ای از سؤال‌ها با فیلدهای id، category، question، options، answer، explanation و hint باشد. سؤال‌های دریافتی قبل از افزودن، از نظر ساختار بررسی می‌شوند؛ صحت علمی آن‌ها همچنان باید توسط منبع آموزشی معتبر تأیید شود.</div>
+<label>یا فایل JSON را از دستگاه انتخاب کنید <input type="file" id="importFile" accept=".json,application/json"></label>
+</div></section>
+<section id="solve" class="hidden">
+<div class="card">
+<h2>حل تست من</h2>
+<p class="muted">سؤال و گزینه‌های خودت را وارد کن تا موتور حل داخلی آن را بررسی کند.</p>
+<label>متن سؤال<textarea id="customQuestion" rows="4" style="width:100%;font:inherit;padding:10px;border:1px solid #d5deeb;border-radius:10px"></textarea></label>
+<label>گزینه اول<input id="customOption0" style="width:100%"></label>
+<label>گزینه دوم<input id="customOption1" style="width:100%"></label>
+<label>گزینه سوم<input id="customOption2" style="width:100%"></label>
+<label>گزینه چهارم<input id="customOption3" style="width:100%"></label>
+<button id="solveCustom">بررسی و حل سؤال</button>
+<div id="customResult" class="feedback hidden"></div>
+</div></section>
+</main><footer>نسخه آزمایشی ۰.۱ · اطلاعات عملکرد روی همین دستگاه ذخیره می‌شود. برای استفاده چنددستگاهی، پشتیبان‌گیری و همگام‌سازی ابری باید سرور اختصاصی راه‌اندازی شود.</footer>
+<script src="app.js?v=20261205a"></script></body></html>

@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "هوش‌یار سمپاد",
+  "short_name": "هوش‌یار",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f7fc",
+  "theme_color": "#2357a6",
+  "lang": "fa",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "./icons/hoshyar-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
