@@ -1,4 +1,4 @@
-const CACHE = 'hoshyar-sampad-app-v05';
+const CACHE = 'hoshyar-sampad-app-v06';
 const ASSETS = [
   './',
   './index.html',

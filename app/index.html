@@ -72,6 +72,56 @@ footer{max-width:1100px;margin:20px auto;padding:0 16px 30px;color:var(--muted);
 <div class="card">
 <h2>حل تست من</h2>
 <p class="muted">سؤال و گزینه‌های خودت را وارد کن تا موتور حل داخلی آن را بررسی کند.</p>
+
+<div class="notice" style="margin:12px 0">
+  <b>حل سؤال از روی عکس (رایگان)</b>
+  <p class="muted">عکس را بگیر یا از گالری انتخاب کن. برای دریافت کتابخانه و زبان OCR به اینترنت نیاز است؛ پردازش تصویر در مرورگر انجام می‌شود.</p>
+  <div class="row" style="justify-content:flex-start">
+    <button type="button" id="photoCameraBtn">📷 عکس گرفتن</button>
+    <button type="button" class="secondary" id="photoGalleryBtn">انتخاب از گالری</button>
+  </div>
+    <button type="button" id="hoshyar-preprocess-btn" style="display:block!important;width:100%!important;padding:14px!important;margin:12px 0!important;background:#2357a6!important;color:white!important;border-radius:10px!important;font-size:16px!important;">بهینه‌سازی عکس قبل از OCR</button>
+    <p id="hoshyar-preprocess-status">ابتدا عکس را انتخاب کنید.</p>
+  <input id="photoCameraInput" type="file" accept="image/*" capture="environment" class="hidden">
+  <input id="photoGalleryInput" type="file" accept="image/*" class="hidden">
+  <img id="photoPreview" alt="پیش‌نمایش عکس سؤال" class="hidden" style="display:block;max-width:100%;max-height:320px;margin:12px auto;border-radius:12px">
+  <button type="button" id="photoOcrBtn" class="secondary" disabled>خواندن متن عکس</button>
+  <p id="photoOcrStatus" class="muted" aria-live="polite">ابتدا عکس سؤال را انتخاب کن.</p>
+
+</div>
+
+
+<!-- HOSHYAR_IMAGE_PREPROCESS_V3 -->
+<style>
+#hoshyar-preprocess-panel {
+  display:block!important;
+  visibility:visible!important;
+  margin:12px 0;
+  padding:12px;
+  border:1px solid #9bb6d5;
+  border-radius:12px;
+  background:#f4f8fc;
+  color:#17324d;
+}
+#hoshyar-preprocess-btn {
+  display:block;
+  width:100%;
+  padding:12px;
+  border:0;
+  border-radius:9px;
+  background:#2357a6;
+  color:white;
+  font:inherit;
+}
+#hoshyar-preprocess-status {
+  display:block;
+  margin-top:8px;
+  font-size:13px;
+  line-height:1.8;
+}
+</style>
+<!-- /HOSHYAR_IMAGE_PREPROCESS_V3 -->
+
 <label>متن سؤال<textarea id="customQuestion" rows="4" style="width:100%;font:inherit;padding:10px;border:1px solid #d5deeb;border-radius:10px"></textarea></label>
 <label>گزینه اول<input id="customOption0" style="width:100%"></label>
 <label>گزینه دوم<input id="customOption1" style="width:100%"></label>
@@ -81,4 +131,88 @@ footer{max-width:1100px;margin:20px auto;padding:0 16px 30px;color:var(--muted);
 <div id="customResult" class="feedback hidden"></div>
 </div></section>
 </main><footer>نسخه آزمایشی ۰.۱ · اطلاعات عملکرد روی همین دستگاه ذخیره می‌شود. برای استفاده چنددستگاهی، پشتیبان‌گیری و همگام‌سازی ابری باید سرور اختصاصی راه‌اندازی شود.</footer>
-<script src="app.js?v=20261205a"></script></body></html>
+<script src="app.js?v=20261206-photo2"></script>
+
+
+
+<script id="hoshyar-preprocess-script-v3">
+(function(){
+  const btn = document.getElementById('hoshyar-preprocess-btn');
+  const status = document.getElementById('hoshyar-preprocess-status');
+
+  if (!btn || !status) return;
+
+  btn.addEventListener('click', async function(){
+    const camera = document.getElementById('photoCameraInput');
+    const gallery = document.getElementById('photoGalleryInput');
+    const input = [camera, gallery].find(x => x && x.files && x.files.length);
+
+    if (!input) {
+      status.textContent = 'ابتدا عکس را با دوربین یا گالری انتخاب کنید.';
+      return;
+    }
+
+    const original = input.files[0];
+    if (!original.type.startsWith('image/')) {
+      status.textContent = 'فایل انتخاب‌شده تصویر نیست.';
+      return;
+    }
+
+    btn.disabled = true;
+    status.textContent = 'در حال بهینه‌سازی نور و کنتراست تصویر...';
+
+    let bitmap;
+    try {
+      bitmap = await createImageBitmap(original);
+
+      const maxSide = 2600;
+      const scale = Math.min(2.2, maxSide / Math.max(bitmap.width, bitmap.height));
+      const w = Math.max(1, Math.round(bitmap.width * scale));
+      const h = Math.max(1, Math.round(bitmap.height * scale));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+
+      const ctx = canvas.getContext('2d', {willReadFrequently:true});
+      ctx.drawImage(bitmap, 0, 0, w, h);
+
+      const frame = ctx.getImageData(0, 0, w, h);
+      const d = frame.data;
+
+      for (let i = 0; i < d.length; i += 4) {
+        let y = 0.299*d[i] + 0.587*d[i+1] + 0.114*d[i+2];
+        y = Math.max(0, Math.min(255, (y-128)*1.32+142));
+        d[i] = d[i+1] = d[i+2] = y;
+      }
+
+      ctx.putImageData(frame, 0, 0);
+
+      const blob = await new Promise(resolve =>
+        canvas.toBlob(resolve, 'image/jpeg', 0.94)
+      );
+
+      if (!blob) throw new Error('ساخت تصویر جدید ناموفق بود.');
+
+      const file = new File([blob], 'hoshyar-processed.jpg', {
+        type:'image/jpeg',
+        lastModified:Date.now()
+      });
+
+      const transfer = new DataTransfer();
+      transfer.items.add(file);
+      input.files = transfer.files;
+      input.dispatchEvent(new Event('change', {bubbles:true}));
+
+      status.textContent = 'تصویر بهینه شد. حالا دکمه «خواندن متن عکس» را بزنید.';
+    } catch (err) {
+      status.textContent = 'خطا در بهینه‌سازی: ' + (err.message || err);
+    } finally {
+      if (bitmap) bitmap.close();
+      btn.disabled = false;
+    }
+  });
+})();
+</script>
+
+</body></html>

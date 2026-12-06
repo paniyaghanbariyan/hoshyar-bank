@@ -340,3 +340,98 @@ $('solveCustom').onclick=()=>{
   }
   result.textContent='پاسخ پیشنهادی: گزینه '+['اول','دوم','سوم','چهارم'][solved.index]+'\\n'+solved.explanation;
 };
+
+
+/* HOSHYAR PHOTO OCR PATCH - free browser-side OCR */
+(()=>{
+  const byId=id=>document.getElementById(id);
+  const camera=byId('photoCameraInput'), gallery=byId('photoGalleryInput');
+  const preview=byId('photoPreview'), readBtn=byId('photoOcrBtn');
+  const status=byId('photoOcrStatus');
+  let selectedFile=null, workerPromise=null;
+  if(!camera || !gallery || !preview || !readBtn || !status) return;
+
+  byId('photoCameraBtn').addEventListener('click',()=>camera.click());
+  byId('photoGalleryBtn').addEventListener('click',()=>gallery.click());
+
+  function acceptImage(file){
+    if(!file) return;
+    if(!file.type || !file.type.startsWith('image/')){status.textContent='فایل انتخاب‌شده تصویر نیست.';return;}
+    if(file.size>12*1024*1024){status.textContent='حجم عکس بیشتر از ۱۲ مگابایت است؛ عکس کوچک‌تری انتخاب کن.';return;}
+    selectedFile=file;
+    preview.src=URL.createObjectURL(file);
+    preview.classList.remove('hidden');
+    readBtn.disabled=false;
+    status.textContent='عکس آماده است. برای استخراج متن، دکمه «خواندن متن عکس» را بزن.';
+  }
+  camera.addEventListener('change',e=>acceptImage(e.target.files[0]));
+  gallery.addEventListener('change',e=>acceptImage(e.target.files[0]));
+
+  async function loadTesseract(){
+    if(window.Tesseract) return window.Tesseract;
+    await new Promise((resolve,reject)=>{
+      const s=document.createElement('script');
+      s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+      s.onload=resolve;
+      s.onerror=()=>reject(new Error('بارگذاری موتور رایگان OCR انجام نشد؛ اینترنت را بررسی کن.'));
+      document.head.appendChild(s);
+    });
+    if(!window.Tesseract) throw new Error('موتور OCR در دسترس نیست.');
+    return window.Tesseract;
+  }
+
+  async function getWorker(){
+    if(!workerPromise){
+      workerPromise=(async()=>{
+        const T=await loadTesseract();
+        return await T.createWorker('fas+eng',1,{
+          logger:m=>{
+            if(m.status==='recognizing text') status.textContent='در حال خواندن متن عکس: '+Math.round((m.progress||0)*100)+'٪';
+            else if(m.status) status.textContent='آماده‌سازی OCR: '+m.status;
+          },
+          langPath:'https://tessdata.projectnaptha.com/4.0.0'
+        });
+      })().catch(err=>{workerPromise=null;throw err;});
+    }
+    return workerPromise;
+  }
+
+  function splitQuestionAndOptions(text){
+    const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+    const optionPattern=/^(?:الف|ب|ج|د|[A-Da-d]|[1-4])[)\].\-:：،]\s*/;
+    const found=[], question=[];
+    for(const line of lines){
+      const m=line.match(optionPattern);
+      if(m && found.length<4) found.push(line.slice(m[0].length).trim());
+      else if(found.length<4) question.push(line);
+      else found.push(line);
+    }
+    return {question:question.join('\n').trim(),options:found.slice(0,4)};
+  }
+
+  readBtn.addEventListener('click',async()=>{
+    if(!selectedFile) return;
+    readBtn.disabled=true;
+    status.textContent='در حال آماده‌سازی موتور رایگان OCR...';
+    try{
+      const worker=await getWorker();
+      const result=await worker.recognize(selectedFile);
+      const text=(result.data.text||'').trim();
+      if(!text){status.textContent='متنی از عکس خوانده نشد؛ عکس را واضح‌تر و مستقیم‌تر بگیر.';return;}
+      const parsed=splitQuestionAndOptions(text);
+      byId('customQuestion').value=parsed.question || text;
+      if(parsed.options.length===4){
+        for(let i=0;i<4;i++) byId('customOption'+i).value=parsed.options[i];
+        status.textContent='سؤال و چهار گزینه استخراج شد. لطفاً آن‌ها را بازبینی و سپس دکمه «بررسی و حل سؤال» را بزن.';
+      }else{
+        status.textContent='متن استخراج شد، اما چهار گزینه با اطمینان جدا نشدند. گزینه‌ها را در کادرهای پایین بررسی یا تکمیل کن.';
+      }
+      byId('customResult').classList.add('hidden');
+      byId('customQuestion').scrollIntoView({behavior:'smooth',block:'center'});
+    }catch(err){
+      status.textContent='خواندن عکس انجام نشد: '+(err.message||err)+'؛ اینترنت را بررسی کن.';
+    }finally{
+      readBtn.disabled=!selectedFile;
+    }
+  });
+})();
